@@ -51,7 +51,7 @@ _SAFETY_PATTERNS = {
     "form": re.compile(r"<\s*form", re.I),
     "meta refresh": re.compile(r"""http-equiv\s*=\s*["']?refresh""", re.I),
     "base tag": re.compile(r"<\s*base\b", re.I),
-    "external url": re.compile(r"(https?:)?//[a-z0-9.-]+\.[a-z]{2,}", re.I),
+    "external url": re.compile(r"(https?:)?//(?!www\.w3\.org/)[a-z0-9.-]+\.[a-z]{2,}", re.I),  # SVG xmlns is fine
     "css expression": re.compile(r"expression\s*\(", re.I),
     "svg/data html": re.compile(r"data\s*:\s*text/html", re.I),
 }
