@@ -1,4 +1,4 @@
-# Setup: run the War Room yourself
+# Setup: run Plainspeak yourself
 
 Everything runs locally from the `setup/` folder. Linux or macOS; on Windows use WSL.
 
@@ -34,7 +34,7 @@ Open `setup/.env` in an editor and fill in:
 
 The `.env` file is ignored by git. Never commit it.
 
-## 4. Run the War Room
+## 4. Run Plainspeak
 ```bash
 cd setup
 uv run uvicorn backend.app:app --port 8000
@@ -63,7 +63,7 @@ Wait for `registered worker`. Then open https://cloud.livekit.io, pick your proj
 **Start a session** (or use https://agents-playground.livekit.io), and allow the microphone.
 
 Describe what you want changed and answer its questions. Say **"finish"** to send the request. The task appears
-in the War Room; ask *"how's it going?"*, and say **"approve"** when the preview is ready.
+in Plainspeak; ask *"how's it going?"*, and say **"approve"** when the preview is ready.
 
 ## 6. Checks
 ```bash

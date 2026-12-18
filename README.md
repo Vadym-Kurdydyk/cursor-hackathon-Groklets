@@ -2,7 +2,7 @@
 
 **Run it yourself:** see [SETUP.md](SETUP.md).
 
-**Project: Zero-Terminal Client War Room** (Imploa "Beyond the Terminal"): clients drop a voice note, screenshot or comment on a live preview, and a Grok Build agent patches the code, shows a before/after, and waits for Approve. Plan: [PLAN.md](PLAN.md) · Role docs: [roles/](roles/) · Dev kit: [setup/](setup/)
+**Project: Plainspeak**, a zero-terminal client war room (Imploa "Beyond the Terminal"): clients drop a voice note, screenshot or comment on a live preview, and a Grok Build agent patches the code, shows a before/after, and waits for Approve. Plan: [PLAN.md](PLAN.md) · Role docs: [roles/](roles/) · Dev kit: [setup/](setup/)
 
 ## The project
 
@@ -10,7 +10,7 @@
 Non-technical clients and PMs hate GitHub issues, pull requests and terminals. Developers hate translating vague feedback ("make the button pop more") into tickets. Every small change becomes a slow back-and-forth.
 
 ### Solution
-A shared visual workspace, the **War Room**. The client drops a voice note, a screenshot or a plain-English comment pinned on the live website. Grok turns it into a scoped task, and an AI agent (Grok Build, running headless in its own git worktree) changes the code in the background. The client sees a before/after and a live preview link, then clicks **Approve** or **Request changes**. Nobody touches a terminal.
+Plainspeak is a shared visual workspace, a client **war room**. The client drops a voice note, a screenshot or a plain-English comment pinned on the live website. Grok turns it into a scoped task, and an AI agent (Grok Build, running headless in its own git worktree) changes the code in the background. The client sees a before/after and a live preview link, then clicks **Approve** or **Request changes**. Nobody touches a terminal.
 
 **Demo moment:** a judge plays the annoying client: *"change the pricing section to dark mode and add a student tier"*. The agent picks it up, the preview updates live, and the judge clicks Approve.
 
