@@ -1,6 +1,8 @@
 # Cursor Hackathon: Groklets
 
-**Project: Zero-Terminal Client War Room** (Imploa "Beyond the Terminal"): clients drop a voice note, screenshot or comment on a live preview, and a Grok Build agent patches the code, shows a before/after, and waits for Approve. Plan: [PLAN.md](PLAN.md) · Role docs: [roles/](roles/) · Dev kit: [setup/](setup/)
+**Run it yourself:** see [SETUP.md](SETUP.md).
+
+**Project: Plainspeak**, a zero-terminal client war room (Imploa "Beyond the Terminal"): clients drop a voice note, screenshot or comment on a live preview, and a Grok Build agent patches the code, shows a before/after, and waits for Approve. Plan: [PLAN.md](PLAN.md) · Role docs: [roles/](roles/) · Dev kit: [setup/](setup/)
 
 ## The project
 
@@ -8,12 +10,12 @@
 Non-technical clients and PMs hate GitHub issues, pull requests and terminals. Developers hate translating vague feedback ("make the button pop more") into tickets. Every small change becomes a slow back-and-forth.
 
 ### Solution
-A shared visual workspace, the **War Room**. The client drops a voice note, a screenshot or a plain-English comment pinned on the live website. Grok turns it into a scoped task, and an AI agent (Grok Build, running headless in its own git worktree) changes the code in the background. The client sees a before/after and a live preview link, then clicks **Approve** or **Request changes**. Nobody touches a terminal.
+Plainspeak is a shared visual workspace, a client **war room**. The client drops a voice note, a screenshot or a plain-English comment pinned on the live website. Grok turns it into a scoped task, and an AI agent (Grok Build, running headless in its own git worktree) changes the code in the background. The client sees a before/after and a live preview link, then clicks **Approve** or **Request changes**. Nobody touches a terminal.
 
 **Demo moment:** a judge plays the annoying client: *"change the pricing section to dark mode and add a student tier"*. The agent picks it up, the preview updates live, and the judge clicks Approve.
 
 ### How it works: one loop
-1. **Feedback:** a voice note, a screenshot, or a comment pinned on the preview.
+1. **Feedback:** a voice note, a screenshot, a comment pinned on the preview, or a live voice conversation with a Mazed Percept-1 agent that talks it through and sends one request when you say "finish".
 2. **Scope:** Grok turns it into a task (title, scope, acceptance criteria), or asks one clarifying question if the request is too vague.
 3. **Run:** a new git worktree and branch `task/<id>`; Grok Build runs headless and its progress streams into the task card.
 4. **Review:** a branch preview plus before/after screenshots.
@@ -33,9 +35,12 @@ A shared visual workspace, the **War Room**. The client drops a voice note, a sc
 - Grok edits only inside the task's worktree of `demo_app/`, with the sandbox on; there are no secrets in `demo_app/`.
 - Nothing reaches the live site without a human Approve. Every task keeps its feedback, branch, session id and diff as an audit trail.
 - The browser never gets `XAI_API_KEY`; all Grok calls happen on the server.
+- A fixed safety gate checks every agent change before it is committed: scripts, event handlers, frames, forms and external URLs are rejected and the task fails.
+- The live site and previews are served with a no-script Content-Security-Policy, and screenshots run with JavaScript off.
+- The voice agent only helps with changes to the page, never repeats its instructions, and approves only on a clear "approve".
 
 ### Stack
-Python FastAPI + one static HTML/JS page (no build step), live updates over SSE, state in memory + JSON. Grok via `xai-sdk`, with model IDs only through `GROK_MODEL` / `GROK_VOICE_MODEL`. Grok Build CLI 2.0.21 for the coding agent, Playwright for screenshots.
+Python FastAPI + one static HTML/JS page (no build step), live updates over SSE, state in memory + JSON. Grok via `xai-sdk`, with model IDs only through `GROK_MODEL` / `GROK_VOICE_MODEL`. Grok Build CLI 2.0.21 for the coding agent, Playwright for screenshots. Live voice: Mazed Percept-1 (`livekit-plugins-mazed`) in a LiveKit Cloud room, see [`setup/mazed_agent/`](setup/mazed_agent/).
 
 ### Roles
 | Role | What it does | Owns |
@@ -53,18 +58,18 @@ Plain-language guide to picking a role: [roles/README.md](roles/README.md). Cont
 15:30 full loop connected · **16:30 feature freeze** · 17:00 backup video · **17:30 submit** (deadline 18:00)
 
 ### Optional, only after the loop works
-Mazed agent as a "client calls in feedback" channel, Langfuse tracing, Daytona sandbox per run, undo via `git revert`.
+Langfuse tracing, Daytona sandbox per run, undo via `git revert`.
 
 ### What's next
 The full "Brief to Build" loop: an AI intake call (Mazed) that writes the spec, a plan approved in plain language, and provenance from every pixel back to the call.
 
 ## Team
-| Member | Folder |
-|---|---|
-| [@Vadym-Kurdydyk](https://github.com/Vadym-Kurdydyk) | [`Vadym-Kurdydyk/`](Vadym-Kurdydyk/) |
-| [@KyryloBulyk](https://github.com/KyryloBulyk) | [`KyryloBulyk/`](KyryloBulyk/) |
-| Valerii Olyinyk | [`Valerii-Olyinyk/`](Valerii-Olyinyk/) |
-| Gabriel | [`Gabriel/`](Gabriel/) |
+| Member | What they did | Folder |
+|---|---|---|
+| [@Vadym-Kurdydyk](https://github.com/Vadym-Kurdydyk) | Team lead: plan and contracts, backend, orchestrating the Grok Build agents (runner, preview, scoping), Mazed voice agent integration, safety | [`Vadym-Kurdydyk/`](Vadym-Kurdydyk/) |
+| [@KyryloBulyk](https://github.com/KyryloBulyk) | Slack commenting, and translating the client's approved changes into engineering-friendly language | [`KyryloBulyk/`](KyryloBulyk/) |
+| [@Valerii-Oliinyk](https://github.com/Valerii-Oliinyk) | Site appearance and front end; version control of the site (initial, previous and current versions, revert) | [`Valerii-Olyinyk/`](Valerii-Olyinyk/) |
+| [@GabDrago](https://github.com/GabDrago) | Mazed integration: researched Percept-1 and wrote the voice agent brief | [`Gabriel/`](Gabriel/) |
 
 ## How to use this repo
 - Each person works in their own folder.
