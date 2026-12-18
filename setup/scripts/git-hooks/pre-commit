@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Blocks commits that contain secrets. Enabled by bootstrap.sh (core.hooksPath -> <kit>/scripts/git-hooks)
+set -euo pipefail
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not installed - refusing to commit unscanned. See RUNBOOK.md." >&2
+  exit 1
+fi
+# gitleaks >= 8.19 replaced 'protect --staged' with 'git --staged'; support both.
+if gitleaks git --help >/dev/null 2>&1; then
+  exec gitleaks git --staged --redact --no-banner -v
+else
+  exec gitleaks protect --staged --redact --no-banner -v
+fi

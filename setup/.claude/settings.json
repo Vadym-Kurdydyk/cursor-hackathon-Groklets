@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": ["context7", "playwright", "apify"],
+  "enabledPlugins": {
+    "playwright@anthropic-plugin-directory": false
+  },
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "Read(**/.env)", "Edit(**/.env)", "Write(**/.env)", "Grep(**/.env)",
+      "Read(**/.env.local)", "Edit(**/.env.local)", "Write(**/.env.local)",
+      "Read(**/.env.*.local)", "Edit(**/.env.*.local)", "Write(**/.env.*.local)",
+      "Read(**/.env.development)", "Read(**/.env.production)", "Read(**/.env.test)", "Read(**/.env.staging)",
+      "Edit(**/.env.development)", "Edit(**/.env.production)", "Edit(**/.env.test)", "Edit(**/.env.staging)",
+      "Write(**/.env.development)", "Write(**/.env.production)", "Write(**/.env.test)", "Write(**/.env.staging)",
+      "Read(**/.ssh/**)", "Edit(**/.ssh/**)", "Write(**/.ssh/**)", "Grep(**/.ssh/**)",
+      "Read(~/.ssh/**)", "Edit(~/.ssh/**)", "Write(~/.ssh/**)",
+      "Read(**/*.pem)", "Edit(**/*.pem)", "Write(**/*.pem)",
+      "Read(~/.aws/**)", "Edit(~/.aws/**)", "Write(~/.aws/**)",
+      "Bash(rm -rf *)", "Bash(rm -fr *)",
+      "Bash(git push --force *)", "Bash(git push -f *)", "Bash(git push --force-with-lease *)",
+      "Bash(git reset --hard *)", "Bash(git reset --hard)",
+      "Bash(cat *.env)", "Bash(cat *.env *)", "Bash(cat *.env.local*)",
+      "Bash(less *.env)", "Bash(less *.env *)", "Bash(less *.env.local*)",
+      "Bash(head *.env)", "Bash(head *.env *)", "Bash(head *.env.local*)",
+      "Bash(tail *.env)", "Bash(tail *.env *)", "Bash(tail *.env.local*)",
+      "Bash(grep *.env)", "Bash(grep *.env *)", "Bash(grep *.env.local*)",
+      "Bash(printenv)", "Bash(printenv *)", "Bash(env)", "Bash(env *)",
+      "Bash(curl * | sh)", "Bash(curl * | bash)", "Bash(wget * | sh)", "Bash(wget * | bash)",
+      "Bash(curl * | sudo *)", "Bash(wget * | sudo *)"
+    ],
+    "ask": [
+      "Bash(git push)", "Bash(git push *)",
+      "Bash(npm publish *)", "Bash(npm publish)",
+      "Bash(npm install -g *)", "Bash(npm install --global *)", "Bash(npm i -g *)", "Bash(npm i --global *)",
+      "Bash(npm install * -g)", "Bash(npm install * --global)", "Bash(npm i * -g)",
+      "Bash(pnpm add -g *)", "Bash(pnpm add --global *)", "Bash(yarn global *)",
+      "Bash(bun add -g *)", "Bash(bun install -g *)", "Bash(bun add --global *)",
+      "Bash(uv tool install *)", "Bash(pipx install *)",
+      "Bash(pip install *)", "Bash(pip3 install *)",
+      "Bash(python -m pip install *)", "Bash(python3 -m pip install *)",
+      "Bash(sudo *)"
+    ],
+    "allow": [
+      "Bash(uv run *)", "Bash(uv add *)", "Bash(uv sync)", "Bash(uv sync *)",
+      "Bash(python -m pytest *)",
+      "Bash(git status)", "Bash(git status *)", "Bash(git diff)", "Bash(git diff *)",
+      "Bash(git add *)", "Bash(git commit *)", "Bash(git log)", "Bash(git log *)",
+      "Bash(git branch)", "Bash(git branch *)", "Bash(git checkout *)", "Bash(git switch *)",
+      "Bash(npx @playwright/mcp*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|Grep|run_terminal_command|read_file|search_replace|grep|list_dir|Shell|StrReplace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

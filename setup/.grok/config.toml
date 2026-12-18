@@ -1,0 +1,94 @@
+# Grok Build project config. A project file only contributes [permission], [mcp_servers], [plugins].
+# Schema: https://docs.x.ai/build/settings/reference.md  (evaluation: deny > ask > allow)
+# Mirrors .claude/settings.json. deny always wins, so .env.example stays readable only because
+# no rule below matches it (".env.*" variants are listed explicitly instead of a wildcard).
+
+[permission]
+rules = [
+  # --- secrets: .env files (NOT .env.example) ---
+  { action = "deny", tool = "read", pattern = "**/.env" },
+  { action = "deny", tool = "edit", pattern = "**/.env" },
+  { action = "deny", tool = "grep", pattern = "**/.env" },
+  { action = "deny", tool = "read", pattern = "**/.env.local" },
+  { action = "deny", tool = "edit", pattern = "**/.env.local" },
+  { action = "deny", tool = "read", pattern = "**/.env.*.local" },
+  { action = "deny", tool = "read", pattern = "**/.env.development" },
+  { action = "deny", tool = "read", pattern = "**/.env.production" },
+  { action = "deny", tool = "read", pattern = "**/.env.test" },
+  { action = "deny", tool = "read", pattern = "**/.env.staging" },
+  { action = "deny", tool = "bash", pattern = "cat *.env" },
+  { action = "deny", tool = "bash", pattern = "cat *.env *" },
+  { action = "deny", tool = "bash", pattern = "less *.env*" },
+  { action = "deny", tool = "bash", pattern = "head *.env" },
+  { action = "deny", tool = "bash", pattern = "tail *.env" },
+  { action = "deny", tool = "bash", pattern = "grep *.env" },
+  { action = "deny", tool = "bash", pattern = "grep *.env *" },
+  { action = "deny", tool = "bash", pattern = "printenv*" },
+  { action = "deny", tool = "bash", pattern = "env" },
+  { action = "deny", tool = "bash", pattern = "env *" },
+  # --- ssh, cloud creds, private keys ---
+  { action = "deny", tool = "read", pattern = "**/.ssh/**" },
+  { action = "deny", tool = "edit", pattern = "**/.ssh/**" },
+  { action = "deny", tool = "read", pattern = "~/.ssh/**" },
+  { action = "deny", tool = "read", pattern = "~/.aws/**" },
+  { action = "deny", tool = "read", pattern = "**/*.pem" },
+  { action = "deny", tool = "edit", pattern = "**/*.pem" },
+  { action = "deny", tool = "read", pattern = "**/*.key" },
+  { action = "deny", tool = "read", pattern = "**/id_rsa*" },
+  { action = "deny", tool = "read", pattern = "**/id_ed25519*" },
+  { action = "deny", tool = "bash", pattern = "*.ssh/*" },
+  # --- destructive git / fs ---
+  { action = "deny", tool = "bash", pattern = "rm -rf *" },
+  { action = "deny", tool = "bash", pattern = "rm -fr *" },
+  { action = "deny", tool = "bash", pattern = "git push --force*" },
+  { action = "deny", tool = "bash", pattern = "git push -f*" },
+  { action = "deny", tool = "bash", pattern = "git push * --force*" },
+  { action = "deny", tool = "bash", pattern = "git push * -f*" },
+  { action = "deny", tool = "bash", pattern = "git reset --hard*" },
+  { action = "deny", tool = "bash", pattern = "curl * | sh*" },
+  { action = "deny", tool = "bash", pattern = "curl * | bash*" },
+  { action = "deny", tool = "bash", pattern = "wget * | sh*" },
+  { action = "deny", tool = "bash", pattern = "wget * | bash*" },
+  # --- global installs (Claude: ask; here deny, run them yourself) ---
+  { action = "deny", tool = "bash", pattern = "npm install -g *" },
+  { action = "deny", tool = "bash", pattern = "npm install --global *" },
+  { action = "deny", tool = "bash", pattern = "npm i -g *" },
+  { action = "deny", tool = "bash", pattern = "npm i --global *" },
+  { action = "deny", tool = "bash", pattern = "pnpm add -g *" },
+  { action = "deny", tool = "bash", pattern = "bun add -g *" },
+  { action = "deny", tool = "bash", pattern = "yarn global *" },
+  { action = "deny", tool = "bash", pattern = "uv tool install *" },
+  { action = "deny", tool = "bash", pattern = "pipx install *" },
+  { action = "deny", tool = "bash", pattern = "sudo *" },
+  # --- ask ---
+  { action = "ask", tool = "bash", pattern = "git push*" },
+  { action = "ask", tool = "bash", pattern = "npm publish*" },
+  { action = "ask", tool = "bash", pattern = "pip install *" },
+  { action = "ask", tool = "bash", pattern = "pip3 install *" },
+  { action = "ask", tool = "bash", pattern = "python -m pip install *" },
+  # --- allow (same as Claude) ---
+  { action = "allow", tool = "bash", pattern = "uv run *" },
+  { action = "allow", tool = "bash", pattern = "uv add *" },
+  { action = "allow", tool = "bash", pattern = "uv sync*" },
+  { action = "allow", tool = "bash", pattern = "python -m pytest *" },
+  { action = "allow", tool = "bash", pattern = "git status*" },
+  { action = "allow", tool = "bash", pattern = "git diff*" },
+  { action = "allow", tool = "bash", pattern = "git add *" },
+  { action = "allow", tool = "bash", pattern = "git commit *" },
+  { action = "allow", tool = "bash", pattern = "git log*" },
+  { action = "allow", tool = "bash", pattern = "git branch*" },
+  { action = "allow", tool = "bash", pattern = "git checkout *" },
+  { action = "allow", tool = "bash", pattern = "git switch *" },
+]
+
+# Same names as .mcp.json: a project server with the same name replaces the imported one (no duplicates).
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["@playwright/mcp@latest"]
+
+[mcp_servers.apify]
+url = "https://mcp.apify.com"   # OAuth browser flow on first use
