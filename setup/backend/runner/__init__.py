@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import shutil
 import subprocess
 import threading
@@ -42,6 +43,18 @@ _GIT = ["git", "-c", "user.name=War Room Bot", "-c", "user.email=warroom@localho
 _LOCK = threading.Lock()
 _GROK_TIMEOUT_S = 240
 _CLIENT_END = "<<<END CLIENT WORDS>>>"
+_SAFETY_PATTERNS = {
+    "script tag": re.compile(r"<\s*script", re.I),
+    "event handler": re.compile(r"\son[a-z]+\s*=", re.I),
+    "javascript url": re.compile(r"javascript\s*:", re.I),
+    "embedded frame": re.compile(r"<\s*(iframe|frame|object|embed|applet)", re.I),
+    "form": re.compile(r"<\s*form", re.I),
+    "meta refresh": re.compile(r"""http-equiv\s*=\s*["']?refresh""", re.I),
+    "base tag": re.compile(r"<\s*base\b", re.I),
+    "external url": re.compile(r"(https?:)?//(?!www\.w3\.org/)[a-z0-9.-]+\.[a-z]{2,}", re.I),  # SVG xmlns is fine
+    "css expression": re.compile(r"expression\s*\(", re.I),
+    "svg/data html": re.compile(r"data\s*:\s*text/html", re.I),
+}
 
 
 def start_task(task: Task, emit: Emit) -> Task:
@@ -140,7 +153,10 @@ def build_prompt(task: Task, feedback: str | None = None) -> str:
     lines = [
         "You are editing a small static website in demo_app/ (index.html + styles.css). "
         "Make exactly this change, nothing else, and keep the existing style consistent. "
-        "Edit only files in demo_app/. Do not run shell commands.",
+        "Edit only files in demo_app/. Do not run shell commands. "
+        "Static HTML and CSS only: no JavaScript, no <script>, no inline "
+        "event handlers (onclick etc.), no iframes, forms, embeds, and no external "
+        "URLs or resources (keep links as #anchors).",
         f"Change: {task.title}",
         f"Details: {task.scope}",
         "Done when:",
@@ -176,8 +192,33 @@ def _commit_demo(wt: Path, task: Task) -> str:
     status = _git(["status", "--porcelain", "--", "demo_app"], cwd=wt)
     if not status.stdout.strip():
         raise RuntimeError("The agent made no changes")
+    _safety_check(wt)
     _git(["commit", "-m", f"{task.id}: {task.title}"], cwd=wt)
     return _git(["rev-parse", "HEAD"], cwd=wt).stdout.strip()
+
+
+def _discard_demo(wt: Path) -> None:
+    _git(["reset", "-q", "HEAD", "--", "demo_app"], cwd=wt)
+    _git(["checkout", "-q", "--", "demo_app"], cwd=wt)
+    _git(["clean", "-fdq", "--", "demo_app"], cwd=wt)
+
+
+def _safety_check(wt: Path) -> None:
+    """Block staged demo_app edits that are not static, same-origin HTML or CSS."""
+    names = _git(["diff", "--cached", "--name-only", "--", "demo_app"], cwd=wt).stdout.splitlines()
+    for path in names:
+        file = wt / path
+        if not file.exists():
+            continue
+        if not path.lower().endswith((".html", ".css")):
+            _discard_demo(wt)
+            label = "only .html and .css files may change"
+            raise RuntimeError(f"Safety check blocked the change: {label} in {path}")
+        text = file.read_text(encoding="utf-8", errors="replace")
+        for label, pattern in _SAFETY_PATTERNS.items():
+            if pattern.search(text):
+                _discard_demo(wt)
+                raise RuntimeError(f"Safety check blocked the change: {label} in {path}")
 
 
 def _run_grok(wt: Path, prompt: str, emit: Emit, task: Task, resume: str | None) -> tuple[str, str]:
@@ -322,3 +363,25 @@ def _progress(event: dict) -> tuple[str, dict]:
     else:
         text = "Working…"
     return text, {"tool": tool, "file": name}
+
+
+def _safety_selftest() -> None:
+    """Uncalled check that the safety regexes catch active content and allow a normal page."""
+    blocked = [
+        "<script>alert(1)</script>",
+        '<a onclick="x">',
+        'href="javascript:alert(1)"',
+        "<iframe src=x>",
+        "@import url(//evil.com/x.css)",
+        "background:url(https://evil.example/a.png)",
+    ]
+    allowed = [
+        '<a href="#pricing">',
+        "font-family: system-ui",
+        '<section id="pricing" class="dark">',
+        "color: #0a0a0a",
+    ]
+    for sample in blocked:
+        assert any(pattern.search(sample) for pattern in _SAFETY_PATTERNS.values()), sample
+    for sample in allowed:
+        assert not any(pattern.search(sample) for pattern in _SAFETY_PATTERNS.values()), sample

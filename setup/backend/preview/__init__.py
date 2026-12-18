@@ -52,8 +52,14 @@ def task_dir(task_id: str) -> Optional[Path]:
     return Path(runner.worktree_path(task_id)) / "demo_app"
 
 
+# Agent-written pages are served from the War Room's own origin: no script may run there
+# (it could call /tasks/*/approve), and nothing may load from or send data to other hosts.
+_CSP = ("default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; "
+        "frame-ancestors 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:")
+
+
 def _headers() -> dict[str, str]:
-    return {"Cache-Control": _NO_STORE}
+    return {"Cache-Control": _NO_STORE, "Content-Security-Policy": _CSP, "X-Content-Type-Options": "nosniff"}
 
 
 def _html(message: str, status: int = 404) -> HTMLResponse:
@@ -177,7 +183,7 @@ def mount(app: FastAPI) -> None:
 
 
 def _one(browser, index: Path, dest: Path, selector: Optional[str]) -> None:
-    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    page = browser.new_page(viewport={"width": 1280, "height": 800}, java_script_enabled=False)  # never run agent-written JS
     try:
         page.goto(index.resolve().as_uri(), wait_until="load")
         if selector:
