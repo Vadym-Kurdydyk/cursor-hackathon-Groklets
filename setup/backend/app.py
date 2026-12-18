@@ -44,11 +44,12 @@ def _load(name: str):
     if os.getenv("FAKE") == "1":
         return None
     try:
-        return importlib.import_module(f"backend.{name}")
+        mod = importlib.import_module(f"backend.{name}")
     except ModuleNotFoundError as e:
         if e.name and e.name.startswith(f"backend.{name}"):
             return None
         raise  # the module exists but is broken: fail loudly
+    return mod if getattr(mod, "READY", True) else None  # stubs set READY = False until they work
 
 
 class FakeScoping:
