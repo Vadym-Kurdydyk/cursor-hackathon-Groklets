@@ -1,6 +1,6 @@
 # Pick your role
 
-The details are in the four role docs in this folder. This page explains each role in plain words so you can choose. Once you've picked one, put your name in the **Owner** line of that role's doc and in the ownership table in [PLAN.md](../PLAN.md).
+The details are in the five role docs in this folder. This page explains each role in plain words so you can choose. Once you've picked one, put your name in the **Owner** line of that role's doc and in the ownership table in [PLAN.md](../PLAN.md).
 
 **The product in one sentence:** a client says "make the pricing section dark and add a student tier" (by voice, screenshot or a comment pinned on the page). Our app turns that into a task, an AI agent changes the code, the client sees before and after, and they click Approve. Nobody opens a terminal.
 
@@ -37,20 +37,31 @@ Each role owns its own folder, so nobody edits someone else's files. Until the r
 
 ---
 
-## C: The engine (agent runner)
-**What you build:** the part that does the real work behind the scenes. For each task it creates a separate copy of the code (a git worktree on its own branch), runs Grok Build headless to make the change, takes before/after screenshots, and serves a preview. On Approve it merges the change into the live site; on Request changes it sends the feedback back to the same Grok session.
-
-You also build the small demo website the agent edits: a SaaS landing page with hero, features, pricing (3 tiers) and footer.
+## C1: The engine (agent runner)
+**What you build:** the part that does the real work behind the scenes. For each task it creates a separate copy of the code (a git worktree on its own branch), runs Grok Build headless to make the change, streams progress, and commits. On Approve it merges the change into the live site; on Request changes it sends the feedback back to the same Grok session.
 
 **Your day:**
-- The demo landing page (do this first, everyone needs it).
 - Start a task: branch → Grok run → progress events → commit.
-- Previews, before/after screenshots (Playwright).
-- Approve = merge; Request changes = resume the Grok session.
+- Approve = merge into main; Request changes = resume the Grok session.
+- Plain-language failure messages.
 - If time allows: timeouts and retries, pre-warming so the demo starts instantly.
 
 **Good fit if you:** are comfortable with git, the command line and Python subprocesses. This is the most technical role and the heart of the demo.
-**Folders:** `setup/backend/runner/`, `demo_app/` · **Doc:** [C-orchestrator.md](C-orchestrator.md)
+**Folder:** `setup/backend/runner/` · **Doc:** [C1-runner.md](C1-runner.md)
+
+---
+
+## C2: The stage (demo app, previews, screenshots)
+**What you build:** the small website the agent edits (a SaaS landing page with hero, features, pricing with 3 tiers, and a footer) and everything the client uses to judge a change: the live site, a preview of each task's version, and before/after screenshots.
+
+**Your day:**
+- The demo landing page first, because everyone needs it by ~13:45.
+- Serve the live site at `/live` and each task's version at `/preview/{id}`.
+- Before/after screenshots with Playwright (just the pinned section, or the full page).
+- If time allows: faster screenshots, a highlight of what changed.
+
+**Good fit if you:** like HTML/CSS and some Python, and want a clear, self-contained piece. You and C1 agree on two function names in the first 5 minutes (see your doc), then work separately.
+**Folders:** `demo_app/`, `setup/backend/preview/` · **Doc:** [C2-preview.md](C2-preview.md)
 
 ---
 

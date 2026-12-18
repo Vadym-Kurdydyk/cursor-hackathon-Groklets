@@ -59,13 +59,14 @@ New here? [roles/README.md](roles/README.md) explains each role in plain words. 
 |---|---|---|---|
 | A Feedback → task | [roles/A-intake.md](roles/A-intake.md) | _tbd_ | `setup/backend/scoping/` |
 | B Workspace UI | [roles/B-workspace-ui.md](roles/B-workspace-ui.md) | _tbd_ | `setup/frontend/` |
-| C Agent runner | [roles/C-orchestrator.md](roles/C-orchestrator.md) | _tbd_ | `setup/backend/runner/`, `demo_app/` |
+| C1 Agent runner | [roles/C1-runner.md](roles/C1-runner.md) | _tbd_ | `setup/backend/runner/` |
+| C2 Demo app + previews | [roles/C2-preview.md](roles/C2-preview.md) | _tbd_ | `demo_app/` (repo root), `setup/backend/preview/` |
 | D Demo, pitch, trust | [roles/D-demo-pitch.md](roles/D-demo-pitch.md) | _tbd_ | `README.md`, `docs/` |
 | Lead | this file | Vadym | `setup/backend/app.py`, `setup/backend/contracts.py`, merges |
 
 ## Timeline
 - **–13:15** Lead: contracts + FastAPI skeleton + fake event emitter. Owners claim roles.
-- **13:15–15:30** A, B, C build in parallel against the fake emitter (Grok worktrees). D: organiser questions, README skeleton, demo script, seed-app content.
+- **13:15–15:30** A, B, C1, C2 build in parallel against the fake emitter (Grok worktrees). D: organiser questions, README skeleton, demo script, seed-app content.
 - **15:30** Integration: real loop end to end.
 - **15:30–16:30** Request-changes loop, before/after polish, clarifying question, optional extras.
 - **16:30** FEATURE FREEZE · **17:00** record backup video · **17:30** submit (deadline 18:00).
