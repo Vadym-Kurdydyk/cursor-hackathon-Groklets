@@ -1,5 +1,7 @@
 # Cursor Hackathon: Groklets
 
+**Run it yourself:** see [SETUP.md](SETUP.md).
+
 **Project: Zero-Terminal Client War Room** (Imploa "Beyond the Terminal"): clients drop a voice note, screenshot or comment on a live preview, and a Grok Build agent patches the code, shows a before/after, and waits for Approve. Plan: [PLAN.md](PLAN.md) · Role docs: [roles/](roles/) · Dev kit: [setup/](setup/)
 
 ## The project
@@ -65,9 +67,9 @@ The full "Brief to Build" loop: an AI intake call (Mazed) that writes the spec, 
 | Member | What they did | Folder |
 |---|---|---|
 | [@Vadym-Kurdydyk](https://github.com/Vadym-Kurdydyk) | Team lead: plan and contracts, backend, orchestrating the Grok Build agents (runner, preview, scoping), Mazed voice agent integration, safety | [`Vadym-Kurdydyk/`](Vadym-Kurdydyk/) |
-| [@KyryloBulyk](https://github.com/KyryloBulyk) | | [`KyryloBulyk/`](KyryloBulyk/) |
+| [@KyryloBulyk](https://github.com/KyryloBulyk) | Slack commenting, and translating the client's approved changes into engineering-friendly language | [`KyryloBulyk/`](KyryloBulyk/) |
 | [@Valerii-Oliinyk](https://github.com/Valerii-Oliinyk) | Site appearance and front end; version control of the site (initial, previous and current versions, revert) | [`Valerii-Olyinyk/`](Valerii-Olyinyk/) |
-| [@GabDrago](https://github.com/GabDrago) | Mazed integration (part): researched Percept-1 and wrote the voice agent brief | [`Gabriel/`](Gabriel/) |
+| [@GabDrago](https://github.com/GabDrago) | Mazed integration: researched Percept-1 and wrote the voice agent brief | [`Gabriel/`](Gabriel/) |
 
 ## How to use this repo
 - Each person works in their own folder.
