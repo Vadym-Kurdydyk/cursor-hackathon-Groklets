@@ -111,6 +111,11 @@ class ScopeResult(BaseModel):
 #       Merge task branch into main, remove the worktree. Return the merge commit sha.
 #   def worktree_path(task_id: str) -> pathlib.Path
 #       Root of the task's worktree (contains demo_app/).
+#   def live_path() -> pathlib.Path
+#       The live site folder: setup/data/demo_repo/demo_app (main branch of the separate demo repo).
+#   def reset_demo() -> None
+#       (Re)create setup/data/demo_repo as its own git repo, seeded from <repo>/demo_app, removing task worktrees.
+#   The demo site lives in its OWN git repo (setup/data/demo_repo, git-ignored) so client tasks never touch our code.
 #
 # Role C2 -> backend/preview/__init__.py
 #   def mount(app: fastapi.FastAPI) -> None

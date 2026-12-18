@@ -51,6 +51,16 @@ def merge(task: Task, emit: Emit) -> str:
     raise NotImplementedError
 
 
+def live_path() -> Path:
+    """setup/data/demo_repo/demo_app: the live site (main branch of the separate demo repo)."""
+    raise NotImplementedError
+
+
+def reset_demo() -> None:
+    """(Re)create setup/data/demo_repo as its own git repo seeded from <repo>/demo_app; drop task worktrees."""
+    raise NotImplementedError
+
+
 def worktree_path(task_id: str) -> Path:
     """Root of the task's worktree (the folder that contains demo_app/). Used by role C2 for previews."""
     raise NotImplementedError

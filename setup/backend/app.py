@@ -142,8 +142,13 @@ def _set(task: Task, status: str, note: Optional[str] = None) -> None:
         task.history.append(note)
 
 
+def live_dir() -> Path:
+    """The site the client sees at /live: the demo repo's main branch once the runner is real, else the seed."""
+    return runner.live_path() if hasattr(runner, "live_path") else DEMO_APP
+
+
 def _page_html() -> str:
-    f = DEMO_APP / "index.html"
+    f = live_dir() / "index.html"
     return f.read_text(encoding="utf-8") if f.exists() else ""
 
 
@@ -248,6 +253,17 @@ async def events() -> StreamingResponse:
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.post("/dev/reset")
+def dev_reset() -> dict:
+    """Rehearsal helper: re-seed the demo site and forget all tasks. Reload the page afterwards."""
+    if hasattr(runner, "reset_demo"):
+        runner.reset_demo()
+    TASKS.clear()
+    with _lock:
+        _history.clear()
+    return {"ok": True}
 
 
 @app.get("/tasks")
