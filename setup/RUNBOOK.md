@@ -40,7 +40,9 @@ uv run python scripts/doctor.py
   scripts/grok_worktree.sh voice        # -> ../<repo>-grok-voice on branch grok/voice
   cd ../<repo>-grok-voice && grok
   ```
-  **Trust the folder once per checkout/worktree: `grok --trust`** (or answer the prompt). Until then Grok skips
+  **Trust the folder once per checkout/worktree** (grok 2.0.21 has no `--trust` flag: answer the prompt on first `grok` launch; check with `grok inspect`).
+  Grok runs project hooks from the **repo root** (`$CLAUDE_PROJECT_DIR` = git root), so the repo has a symlink `.claude/hooks/guard.py -> setup/.claude/hooks/guard.py`; without it Grok blocks every tool.
+  Headless: `grok -p --output-format json --permission-mode acceptEdits --max-turns 60 < prompt.txt` (`-p` reads stdin; it can't be combined with `--prompt-file`). Until then Grok skips
   project hooks and CLAUDE.md. Once trusted, Grok loads:
   - `.grok/config.toml` (`[permission]`, `[mcp_servers]`)
   - `CLAUDE.md`

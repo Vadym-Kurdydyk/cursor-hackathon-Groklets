@@ -1,0 +1,1 @@
+../../setup/.claude/hooks/guard.py
