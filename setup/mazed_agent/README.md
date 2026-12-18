@@ -2,6 +2,9 @@
 
 A website client talks to a Mazed voice agent, which calls the War Room FastAPI backend.
 
+The client talks the change through first. Nothing is sent until they say finish, that's it, send it, done, or go ahead.
+The agent then reads that one request back and sends it.
+
 The backend must be running: `uv run uvicorn backend.app:app --port 8000`
 
 Test the tools: `cd setup && uv run python mazed_agent/try_tools.py`
