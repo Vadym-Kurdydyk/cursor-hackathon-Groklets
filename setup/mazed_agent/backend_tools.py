@@ -175,7 +175,7 @@ def submit_feedback(text: str, selector: str | None = None) -> str:
     try:
         started = time.monotonic()
         left = _TOTAL_S
-        files: dict = {"text": (None, text)}
+        files: dict = {"text": (None, str(text)[:1000])}
         if selector is not None:
             files["selector"] = (None, selector)
         result = _call("POST", "/feedback", timeout=min(_REQUEST_S, left), files=files)
@@ -193,7 +193,7 @@ def answer_question(task_id: str, answer: str) -> str:
             "POST",
             _task_path(task_id, "/answer"),
             timeout=min(_REQUEST_S, _TOTAL_S),
-            json={"answer": answer},
+            json={"answer": str(answer)[:600]},
         )
         return _finish(result, started, task_id)
     except Exception:
@@ -232,7 +232,7 @@ def request_task_changes(task_id: str, feedback: str) -> str:
             "POST",
             _task_path(task_id, "/request-changes"),
             timeout=_REQUEST_S,
-            json={"feedback": feedback},
+            json={"feedback": str(feedback)[:600]},
         )
         if isinstance(result, str):
             return result
