@@ -22,14 +22,29 @@
 
   <main>
     <section class="preview-pane" aria-label="Live site">
-      <div class="pane-bar">
-        <h2>Live site</h2>
+      <div class="pane-bar preview-bar">
+        <div class="version-controls">
+          <div class="version-tabs" role="tablist" aria-label="Site versions">
+            <button id="tab-initial" class="vtab" type="button" role="tab" data-version="initial" aria-selected="false">Initial</button>
+            <button id="tab-previous" class="vtab" type="button" role="tab" data-version="previous" aria-selected="false">Previous</button>
+            <button id="tab-current" class="vtab active" type="button" role="tab" data-version="current" aria-selected="true">Current</button>
+          </div>
+          <button id="revert-btn" class="revert-btn" type="button" disabled title="No previous version available">Return to previous</button>
+        </div>
         <button id="comment-toggle" type="button" aria-pressed="false">Comment on the page</button>
       </div>
+      <div id="version-note" class="version-note" hidden>
+        <span id="version-note-text"></span>
+        <button id="jump-current" type="button" class="link-btn">View current</button>
+      </div>
       <div class="stage" id="stage">
-        <iframe id="live" title="Live site" src="/live/"></iframe>
+        <iframe id="live" title="Site preview" src="/live/"></iframe>
+        <div id="version-empty" class="version-empty" hidden>
+          <p class="version-empty-title">No previous version</p>
+          <p class="version-empty-copy">Nothing is on the Previous tab right now. Once a change is approved, the version before it is saved here.</p>
+        </div>
         <div id="overlay" class="overlay" hidden>
-          <p class="overlay-hint">Click the spot you want to talk about</p>
+          <p id="overlay-hint" class="overlay-hint">Click the spot you want to talk about</p>
         </div>
         <div id="pins" class="pins"></div>
         <div id="composer" class="composer" hidden>

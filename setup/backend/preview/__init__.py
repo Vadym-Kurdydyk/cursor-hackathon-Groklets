@@ -17,8 +17,10 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from playwright.sync_api import sync_playwright
+
+from backend.preview import versions
 
 READY = True
 
@@ -106,7 +108,33 @@ def _live_redirect() -> Response:
 
 
 def _live_file(rel: str = "") -> Response:
+    if rel in ("", ".", "index.html"):
+        versions.sync_versions(live_dir)
     return _serve(live_dir(), rel, "No live site yet")
+
+
+def _versions_status() -> Response:
+    return JSONResponse(versions.sync_versions(live_dir), headers=_headers())
+
+
+def _versions_revert() -> Response:
+    try:
+        status = versions.revert_to_previous(live_dir)
+    except versions.NoPreviousVersion as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409, headers=_headers())
+    return JSONResponse(status, headers=_headers())
+
+
+def _version_redirect(slot: str) -> Response:
+    if slot not in versions.SLOTS:
+        return _html("Not found")
+    return RedirectResponse(f"/versions/{slot}/", status_code=302, headers=_headers())
+
+
+def _version_file(slot: str, rel: str = "") -> Response:
+    if slot not in versions.SLOTS:
+        return _html("Not found")
+    return _serve(versions.slot_dir(slot, live_dir), rel, "No saved version in this tab")
 
 
 def _preview_redirect(task_id: str) -> Response:
@@ -136,12 +164,16 @@ def _shots(name: str) -> Response:
 
 
 def mount(app: FastAPI) -> None:
-    """Add /live, /preview/{task_id}, and /shots. Every response is Cache-Control: no-store."""
+    """Add /live, /preview/{task_id}, /shots, and /versions. Every response is Cache-Control: no-store."""
     app.add_api_route("/live", _live_redirect, methods=["GET"])
     app.add_api_route("/live/{rel:path}", _live_file, methods=["GET"])
     app.add_api_route("/preview/{task_id}", _preview_redirect, methods=["GET"])
     app.add_api_route("/preview/{task_id}/{rel:path}", _preview_file, methods=["GET"])
     app.add_api_route("/shots/{name}", _shots, methods=["GET"])
+    app.add_api_route("/versions", _versions_status, methods=["GET"])
+    app.add_api_route("/versions/revert", _versions_revert, methods=["POST"])
+    app.add_api_route("/versions/{slot}", _version_redirect, methods=["GET"])
+    app.add_api_route("/versions/{slot}/{rel:path}", _version_file, methods=["GET"])
 
 
 def _one(browser, index: Path, dest: Path, selector: Optional[str]) -> None:

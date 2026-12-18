@@ -23,9 +23,27 @@ var micStream = null;
 var micChunks = [];
 var toastTimer = 0;
 var barBusy = false;
+var activeVersion = "current";
+var revertBusy = false;
+var versionsSupported = true;
+var versionState = {
+  initial: { exists: true, label: "Initial project", updated_at: null, commit: null },
+  previous: { exists: false, label: "", updated_at: null, commit: null },
+  current: { exists: true, label: "Current version", updated_at: null, commit: null },
+  can_revert: false
+};
 
 var conn = document.getElementById("conn");
 var engineerBtn = document.getElementById("engineer");
+var tabInitial = document.getElementById("tab-initial");
+var tabPrevious = document.getElementById("tab-previous");
+var tabCurrent = document.getElementById("tab-current");
+var revertBtn = document.getElementById("revert-btn");
+var versionNote = document.getElementById("version-note");
+var versionNoteText = document.getElementById("version-note-text");
+var jumpCurrentBtn = document.getElementById("jump-current");
+var versionEmpty = document.getElementById("version-empty");
+var overlayHint = document.getElementById("overlay-hint");
 var commentToggle = document.getElementById("comment-toggle");
 var overlay = document.getElementById("overlay");
 var composer = document.getElementById("composer");
@@ -113,9 +131,139 @@ function toast(message) {
   toastTimer = window.setTimeout(function () { toastEl.hidden = true; }, 4000);
 }
 
+function versionUrl(slot) {
+  if (slot === "initial") return "/versions/initial/?t=" + Date.now();
+  if (slot === "previous") return "/versions/previous/?t=" + Date.now();
+  return "/live/?t=" + Date.now();
+}
+
+function isEmptyVersionView() {
+  if (!versionsSupported && activeVersion !== "current") return true;
+  return activeVersion === "previous" && !(versionState.previous && versionState.previous.exists);
+}
+
+function renderVersionUi(reloadFrame) {
+  var tabs = [tabInitial, tabPrevious, tabCurrent];
+  tabs.forEach(function (btn) {
+    if (!btn) return;
+    var slot = btn.dataset.version;
+    var selected = slot === activeVersion;
+    btn.classList.toggle("active", selected);
+    btn.setAttribute("aria-selected", selected ? "true" : "false");
+  });
+  if (tabPrevious) {
+    var hasPrev = Boolean(versionsSupported && versionState.previous && versionState.previous.exists);
+    tabPrevious.classList.toggle("is-empty", !hasPrev);
+  }
+  if (revertBtn) {
+    var canRevert = Boolean(versionsSupported && versionState.can_revert && !revertBusy);
+    revertBtn.disabled = !canRevert;
+    revertBtn.title = canRevert
+      ? "Return to the previous version and make it current (deletes the current version)"
+      : "No previous version available";
+  }
+  var emptyView = isEmptyVersionView();
+  if (liveFrame) {
+    liveFrame.hidden = emptyView;
+    if (!emptyView && reloadFrame) {
+      liveFrame.src = versionUrl(activeVersion);
+    }
+  }
+  if (versionEmpty) {
+    versionEmpty.hidden = !emptyView;
+    var titleEl = versionEmpty.querySelector(".version-empty-title");
+    var copyEl = versionEmpty.querySelector(".version-empty-copy");
+    if (!versionsSupported && activeVersion !== "current") {
+      if (titleEl) titleEl.textContent = "Version history unavailable";
+      if (copyEl) copyEl.textContent = "Version snapshots are unavailable in fake preview mode.";
+    } else {
+      if (titleEl) titleEl.textContent = "No previous version";
+      if (copyEl) copyEl.textContent = "Nothing is on the Previous tab right now. Once a change is approved, the version before it is saved here.";
+    }
+  }
+  if (versionNote && versionNoteText) {
+    if (activeVersion === "current") {
+      versionNote.hidden = true;
+    } else {
+      versionNote.hidden = false;
+      if (activeVersion === "initial") {
+        versionNoteText.textContent = "Viewing initial project (before changes). Client requests still apply to Current.";
+      } else if (emptyView) {
+        versionNoteText.textContent = "No previous version saved. Client requests still apply to Current.";
+      } else {
+        versionNoteText.textContent = "Viewing previous version. Client requests still apply to Current.";
+      }
+    }
+  }
+  if (overlayHint) {
+    overlayHint.textContent = activeVersion === "current"
+      ? "Click the spot you want to talk about"
+      : "Click the spot you want to talk about (applies to Current version)";
+  }
+  if (commentToggle) {
+    commentToggle.disabled = emptyView;
+    if (emptyView && commentOn) setCommentMode(false);
+  }
+  renderPins();
+}
+
+function setActiveVersion(slot) {
+  if (slot !== "initial" && slot !== "previous" && slot !== "current") return;
+  activeVersion = slot;
+  if (isEmptyVersionView() && commentOn) setCommentMode(false);
+  renderVersionUi(true);
+}
+
+function fetchVersions(reloadIfRelevant) {
+  return fetch("/versions", { headers: { "Accept": "application/json" } }).then(function (res) {
+    if (res.status === 404) {
+      versionsSupported = false;
+      renderVersionUi(false);
+      return;
+    }
+    if (!res.ok) return;
+    return res.json().then(function (data) {
+      if (!data) return;
+      versionsSupported = true;
+      versionState = data;
+      var shouldReload = Boolean(reloadIfRelevant) && (activeVersion === "current" || activeVersion === "previous");
+      renderVersionUi(shouldReload);
+    });
+  }).catch(function () {
+    /* ignore transient version fetch errors */
+  });
+}
+
+function revertToPrevious() {
+  if (!versionsSupported || !versionState.can_revert || revertBusy) return;
+  revertBusy = true;
+  renderVersionUi(false);
+  postJson("/versions/revert").then(function (result) {
+    if (result.status === 409) {
+      toast("No previous version to restore.");
+      return fetchVersions(false);
+    }
+    if (!result.ok || !result.body) {
+      toast("Couldn't return to the previous version. Try again.");
+      return;
+    }
+    versionState = result.body;
+    activeVersion = "current";
+    renderVersionUi(true);
+    toast("Returned to the previous version. Current version was deleted.");
+  }).catch(function () {
+    toast("Couldn't return to the previous version. Try again.");
+  }).then(function () {
+    revertBusy = false;
+    renderVersionUi(false);
+  });
+}
+
 function reloadLive() {
-  if (!liveFrame) return;
-  liveFrame.src = "/live/?t=" + Date.now();
+  if (activeVersion === "current" && liveFrame) {
+    liveFrame.src = versionUrl("current");
+  }
+  fetchVersions(activeVersion === "previous");
 }
 
 function applyTask(task, at) {
@@ -300,8 +448,14 @@ function render() {
 function renderPins() {
   var root = document.getElementById("pins");
   if (!root) return;
-  var html = sentPins.map(function (pin, index) { return pinHtml(pin, index + 1); }).join("");
-  if (draftPin) html += pinHtml(draftPin, sentPins.length + 1);
+  if (activeVersion !== "current" && !draftPin) {
+    root.innerHTML = "";
+    return;
+  }
+  var html = activeVersion === "current"
+    ? sentPins.map(function (pin, index) { return pinHtml(pin, index + 1); }).join("")
+    : "";
+  if (draftPin) html += pinHtml(draftPin, (activeVersion === "current" ? sentPins.length : 0) + 1);
   root.innerHTML = html;
 }
 
@@ -588,6 +742,7 @@ function submitDraft() {
 }
 
 function setCommentMode(on) {
+  if (on && isEmptyVersionView()) return;
   commentOn = on;
   commentToggle.setAttribute("aria-pressed", on ? "true" : "false");
   commentToggle.classList.toggle("on", on);
@@ -659,7 +814,7 @@ function submitPin() {
   sendFeedback(fd).then(function (ok) {
     pinSend.disabled = false;
     if (!ok) return;
-    sentPins.push(kept);
+    if (activeVersion === "current") sentPins.push(kept);
     pinText.value = "";
     setCommentMode(false);
   });
@@ -823,6 +978,23 @@ feed.addEventListener("keydown", function (event) {
   else sendChanges(id);
 });
 
+[tabInitial, tabPrevious, tabCurrent].forEach(function (btn) {
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    setActiveVersion(btn.dataset.version);
+  });
+});
+
+if (jumpCurrentBtn) {
+  jumpCurrentBtn.addEventListener("click", function () {
+    setActiveVersion("current");
+  });
+}
+
+if (revertBtn) {
+  revertBtn.addEventListener("click", revertToPrevious);
+}
+
 var stream = new EventSource("/events");
 stream.onopen = function () {
   conn.textContent = "Live";
@@ -841,3 +1013,5 @@ stream.onmessage = function (message) {
 };
 
 render();
+renderVersionUi(false);
+fetchVersions(false);
