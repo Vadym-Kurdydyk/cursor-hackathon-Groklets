@@ -42,7 +42,11 @@ uv run python scripts/doctor.py
   ```
   **Trust the folder once per checkout/worktree** (grok 2.0.21 has no `--trust` flag: answer the prompt on first `grok` launch; check with `grok inspect`).
   Grok runs project hooks from the **repo root** (`$CLAUDE_PROJECT_DIR` = git root), so the repo has a symlink `.claude/hooks/guard.py -> setup/.claude/hooks/guard.py`; without it Grok blocks every tool.
-  Headless: `grok -p --output-format json --permission-mode acceptEdits --max-turns 60 < prompt.txt` (`-p` reads stdin; it can't be combined with `--prompt-file`). Until then Grok skips
+  Headless: `grok -p --output-format json --permission-mode acceptEdits --max-turns 60 < prompt.txt` (`-p` reads stdin; it can't be combined with `--prompt-file`).
+  **Headless runs refuse anything that would need approval**, even with `acceptEdits`: file edits, shell commands outside the
+  project allow list, MCP tools and web fetch. Grant exactly what a task needs, scoped to its folder:
+  `--allow "Edit(<worktree>/setup/frontend/**)"`, `--allow "Bash(node --check *)"`, `--allow "context7__query-docs"`.
+  Web fetch: look the docs up yourself and paste the facts into the prompt. Resume a stopped run with `grok -r <session_id> -p ...`. Until then Grok skips
   project hooks and CLAUDE.md. Once trusted, Grok loads:
   - `.grok/config.toml` (`[permission]`, `[mcp_servers]`)
   - `CLAUDE.md`

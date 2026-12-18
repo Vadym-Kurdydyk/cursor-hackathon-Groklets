@@ -38,7 +38,7 @@ def test_fake_loop():
         # clear feedback -> review -> request changes -> review -> approve -> merged
         t = c.post("/feedback", data={"text": "change the pricing section to dark mode and add a student tier"}).json()
         task = wait_for(c, t["id"], "review")
-        assert task["branch"] == f"task/{t['id']}" and task["preview_url"] == f"/preview/{t['id']}"
+        assert task["branch"] == f"task/{t['id']}" and task["preview_url"] == f"/preview/{t['id']}/"
         assert c.post(f"/tasks/{t['id']}/request-changes", json={"feedback": "student tier should be 5 EUR"}).status_code == 200
         wait_for(c, t["id"], "review")
         assert c.post(f"/tasks/{t['id']}/approve").status_code == 200

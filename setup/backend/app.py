@@ -172,7 +172,7 @@ def _build(task: Task, feedback: Optional[str] = None) -> None:
         updated = runner.request_changes(task, feedback, emit) if feedback else runner.start_task(task, emit)
         task.branch, task.session_id = updated.branch, updated.session_id
         before, after = preview.capture_before_after(task.id, task.pin.selector if task.pin else None)
-        task.preview_url, task.before_png, task.after_png = f"/preview/{task.id}", before, after
+        task.preview_url, task.before_png, task.after_png = f"/preview/{task.id}/", before, after
         _set(task, "review", "Ready for your review")
         emit("preview.ready", task.id, {"preview_url": task.preview_url, "before_png": before, "after_png": after,
                                          "task": task.model_dump()})
