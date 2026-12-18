@@ -37,7 +37,8 @@ _END = "<<<END>>>"
 SYSTEM_PROMPT = """You write technical specs for a web development team.
 
 You get, as quoted DATA blocks:
-- MAZED SUMMARY: an AI agent's summary of a call with the client, including a transcript excerpt. It may contain mistakes.
+- CALL RECORD: the client's call with the Mazed AI voice agent. Either a summary written by an agent (may contain mistakes),
+  or the raw call: a transcript (client = "user", voice agent = "assistant") plus the requests the agent sent to the build agent.
 - TASKS: the change tasks the client made in our review tool (may be empty).
 - DIFFS: the real git changes an AI coding agent made to the website, per task (merged or NOT merged).
 - CURRENT PAGE: the live website HTML.
@@ -54,7 +55,8 @@ Write one technical spec in English, Markdown, with exactly these sections:
 ## 6. Out of scope / not requested
 
 Rules:
-- Trust order: transcript and DIFFS/CURRENT PAGE first, the summary text last.
+- Trust order: the client's own words in the transcript and DIFFS/CURRENT PAGE first, the voice agent's words and any summary text last.
+- Transcripts come from speech recognition: fix obvious mishearings only when the meaning is clear, otherwise ask.
 - Never invent prices, sections, features or decisions. If a value is not settled, put it under Open questions.
 - If sources disagree, list it under Discrepancies instead of picking one silently.
 - Mention a page section only if it exists in CURRENT PAGE; flag requests for sections that do not exist.
@@ -68,13 +70,28 @@ class MissingConfig(RuntimeError):
 
 
 def load_summary(path: Path) -> dict:
+    """A Mazed summary (fixture) or a call record written by mazed_agent/agent.py."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("summary must be a JSON object")
+    if isinstance(data.get("history"), dict):
+        data["transcript"] = _transcript(data.pop("history"))
     return data
 
 
-def fetch_tasks(base_url: str | None, notes: list[str]) -> list[dict]:
+def _transcript(history: dict) -> list[dict]:
+    """LiveKit ChatContext.to_dict() -> [{speaker, text}], messages only (tool calls are in requests_sent)."""
+    lines = []
+    for item in history.get("items") or []:
+        if not isinstance(item, dict) or item.get("type") != "message" or item.get("role") not in ("user", "assistant"):
+            continue
+        text = " ".join(c for c in item.get("content") or [] if isinstance(c, str)).strip()
+        if text:
+            lines.append({"speaker": "client" if item["role"] == "user" else "voice agent", "text": text})
+    return lines
+
+
+def fetch_tasks(base_url: str | None, notes: list[str], only: set[str] | None = None) -> list[dict]:
     if not base_url:
         notes.append("Task list not requested (no server); rely on DIFFS.")
         return []
@@ -88,7 +105,8 @@ def fetch_tasks(base_url: str | None, notes: list[str]) -> list[dict]:
     if not isinstance(tasks, list):
         notes.append("Task list had an unexpected shape; ignored.")
         return []
-    return [{k: t.get(k) for k in TASK_FIELDS} for t in tasks if isinstance(t, dict)]
+    return [{k: t.get(k) for k in TASK_FIELDS} for t in tasks
+            if isinstance(t, dict) and (not only or t.get("id") in only)]
 
 
 def _git(args: list[str], cwd: Path) -> str:
@@ -148,7 +166,7 @@ def build_input(summary: dict, tasks: list[dict], diffs: dict[str, str], page_ht
     diff_text = "\n\n".join(f"## {tid}\n{d}" for tid, d in diffs.items()) or "(none)"
     return "\n\n".join([
         "Write the technical spec from the data below.",
-        _block("MAZED SUMMARY", json.dumps(summary, indent=1, ensure_ascii=False)),
+        _block("CALL RECORD", json.dumps(summary, indent=1, ensure_ascii=False)),
         _block("TASKS", json.dumps(tasks, indent=1, ensure_ascii=False) if tasks else "(none)"),
         _block("DIFFS", diff_text),
         _block("CURRENT PAGE", page_html or "(missing)"),
@@ -192,8 +210,12 @@ def run(summary_path: Path = FIXTURE, base_url: str | None = None, demo_repo: Pa
     """Collect everything, ask Grok, write the spec. With dry_run, return the assembled input instead."""
     notes: list[str] = []
     summary = load_summary(summary_path)
-    tasks = fetch_tasks(base_url, notes)
+    # A real call record lists the tasks it created: keep the spec to those (the server may hold older tasks).
+    only = {str(t) for t in summary.get("task_ids") or []} or None
+    tasks = fetch_tasks(base_url, notes, only)
     diffs = collect_diffs(demo_repo, notes)
+    if only:
+        diffs = {tid: d for tid, d in diffs.items() if tid in only}
     user_input = build_input(summary, tasks, diffs, read_page(demo_repo), notes)
     if dry_run:
         return user_input
