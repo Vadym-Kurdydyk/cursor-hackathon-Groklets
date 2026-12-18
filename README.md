@@ -21,6 +21,17 @@ Plainspeak is a shared visual workspace, a client **war room**. The client drops
 4. **Review:** a branch preview plus before/after screenshots.
 5. **Decide:** Approve merges the branch into main and the live site updates. Request changes resumes the same Grok session on the same branch, then back to step 4.
 
+### Who does what
+| Step | Done by |
+|---|---|
+| Live voice conversation: listens, talks back, asks follow-ups, sends one request when the client says "finish" | **Mazed Percept-1** voice agent ([`setup/mazed_agent/`](setup/mazed_agent/)) |
+| Turns the request into a scoped task (title, scope, acceptance criteria), or asks one clarifying question | **Grok** (`GROK_MODEL`, xAI API) |
+| Transcribes a voice note recorded in the web UI | **Grok** speech-to-text |
+| Edits the website in its own git worktree, resumes on "request changes" | **Grok Build** CLI, headless |
+| Before/after screenshots | Playwright |
+
+Mazed is the client's voice: it turns a spoken conversation into one clear request and posts it to the same `/feedback` endpoint the web UI uses. If Grok's scoping asks a question, Mazed reads it out and sends the spoken answer back; it also reports progress and takes "approve" or "change this" by voice.
+
 ### What the client sees vs. what happens underneath
 | Client sees | Under the hood |
 |---|---|
