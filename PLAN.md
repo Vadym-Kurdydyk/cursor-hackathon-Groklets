@@ -53,6 +53,8 @@ Task:
 HTTP: `POST /feedback` (multipart: text | audio | image + pin), `POST /tasks/{id}/answer`, `POST /tasks/{id}/approve`, `POST /tasks/{id}/request-changes`, `GET /tasks`, static `/live` (main preview) and `/preview/{id}` (branch preview).
 
 ## Folder ownership (one agent per folder; see setup/CLAUDE.md)
+New here? [roles/README.md](roles/README.md) explains each role in plain words. Pick one and put your name in the Owner column.
+
 | Role | Doc | Owner | Owns |
 |---|---|---|---|
 | A Feedback → task | [roles/A-intake.md](roles/A-intake.md) | _tbd_ | `setup/backend/scoping/` |
