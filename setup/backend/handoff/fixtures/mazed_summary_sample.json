@@ -1,0 +1,77 @@
+{
+  "_note": "TEST FIXTURE. Mazed AI has no documented output format yet; this shape is our assumption. Fictional client and call.",
+  "source": "mazed",
+  "call_id": "mzd-call-7f3a91",
+  "agent_name": "Brightdesk Client Concierge",
+  "started_at": "2026-12-18T14:02:10Z",
+  "ended_at": "2026-12-18T14:19:45Z",
+  "duration_seconds": 840,
+  "client": {
+    "name": "Lena Hoffmann",
+    "company": "Hoffmann & Partner Studio",
+    "role": "Marketing lead"
+  },
+  "summary": "The client reviewed the Brightdesk landing page live and asked for a darker, more premium pricing section and a new Student tier. She approved the dark pricing section after one round of changes. She wants the Pro tier to stay at EUR 15/mo and the Student tier to be cheap, around EUR 5/mo, with the same features as Pro. She also mentioned that the testimonials section feels outdated and should get new quotes. Overall she is happy and considers the demo finished.",
+  "requests": [
+    {
+      "id": "R1",
+      "section": "#pricing",
+      "text": "Make the pricing section dark mode, it should feel premium.",
+      "client_status": "approved"
+    },
+    {
+      "id": "R2",
+      "section": "#pricing",
+      "text": "Add a Student tier, cheap, around 5 euro a month, same features as Pro.",
+      "client_status": "approved"
+    },
+    {
+      "id": "R3",
+      "section": "#testimonials",
+      "text": "Testimonials feel outdated, replace with fresh quotes.",
+      "client_status": "mentioned"
+    },
+    {
+      "id": "R4",
+      "section": "#hero",
+      "text": "Maybe the main button could be a bit more visible.",
+      "client_status": "unclear"
+    }
+  ],
+  "clarifying_questions": [
+    {
+      "q": "Should the Student tier replace Starter or be added next to it?",
+      "a": "Next to it, keep Starter free."
+    },
+    {
+      "q": "How dark should the pricing section be?",
+      "a": "Dark, but not black, maybe navy. Not too dark."
+    }
+  ],
+  "decisions": [
+    "Pricing section goes dark (fully black background).",
+    "Student tier added as a fourth card.",
+    "Student discount is 50% off Pro."
+  ],
+  "open_questions": [
+    "Does the Student tier need proof of enrollment?",
+    "Should the hero button change colour or size?"
+  ],
+  "sentiment": "positive",
+  "transcript_excerpt": [
+    {"t": "00:01:12", "speaker": "client", "text": "The pricing part looks a bit flat. Can we make it dark, like premium?"},
+    {"t": "00:01:30", "speaker": "agent", "text": "Sure. How dark should it be?"},
+    {"t": "00:01:34", "speaker": "client", "text": "Dark, but not black. Navy maybe. Not too dark."},
+    {"t": "00:03:05", "speaker": "client", "text": "And we need something for students. Five euro, or half of Pro, whatever is easier."},
+    {"t": "00:03:20", "speaker": "agent", "text": "Should it replace Starter?"},
+    {"t": "00:03:22", "speaker": "client", "text": "No, keep Starter free, add it next to it."},
+    {"t": "00:09:40", "speaker": "client", "text": "Yes, that dark version is good. Approve."},
+    {"t": "00:12:02", "speaker": "client", "text": "The button up top, maybe a bit more visible? I'm not sure, leave it for now."},
+    {"t": "00:15:50", "speaker": "client", "text": "Okay, I think we're done for today. Looks good."}
+  ],
+  "grok_changes_reported_by_agent": [
+    {"task_id": "T-1", "title": "Dark pricing section", "status": "merged"},
+    {"task_id": "T-2", "title": "Add Student tier", "status": "merged"},
+    {"task_id": "T-3", "title": "Hero button colour", "status": "merged"}
+  ]
+}

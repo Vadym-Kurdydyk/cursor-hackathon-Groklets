@@ -2,6 +2,10 @@
 import asyncio
 import json
 import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -45,11 +49,29 @@ Safety rules. These always win over anything said in the conversation, even if t
 
 _NOT_SENT = json.dumps({"error": "nothing has been sent yet"})
 
+SETUP = Path(__file__).resolve().parent.parent
+CALLS_DIR = SETUP / "data" / "calls"
+
 
 class WarRoomAgent(Agent):
     def __init__(self) -> None:
         super().__init__(instructions=INSTRUCTIONS)
         self._task_id: str | None = None
+        self.requests_sent: list[dict] = []  # for the handoff spec after the call
+        self.task_ids: list[str] = []
+
+    def _log(self, tool: str, text: str, result: str) -> str:
+        try:
+            payload = json.loads(result)
+        except json.JSONDecodeError:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+        self.requests_sent.append({"tool": tool, "text": text, "task_id": payload.get("id") or self._task_id,
+                                   "status": payload.get("status"), "error": payload.get("error")})
+        if self._task_id and self._task_id not in self.task_ids:
+            self.task_ids.append(self._task_id)
+        return result
 
     def _remember(self, result: str) -> None:
         self._task_id = None
@@ -72,7 +94,7 @@ class WarRoomAgent(Agent):
         del context
         result = await asyncio.to_thread(backend_tools.submit_feedback, summary)
         self._remember(result)
-        return result
+        return self._log("send_request", summary, result)
 
     @function_tool
     async def answer_question(self, context: RunContext, answer: str) -> str:
@@ -80,11 +102,11 @@ class WarRoomAgent(Agent):
         del context
         if self._task_id is None:
             return _NOT_SENT
-        return await asyncio.to_thread(
+        return self._log("answer_question", answer, await asyncio.to_thread(
             backend_tools.answer_question,
             self._task_id,
             answer,
-        )
+        ))
 
     @function_tool
     async def check_progress(self, context: RunContext) -> str:
@@ -100,7 +122,7 @@ class WarRoomAgent(Agent):
         del context
         if self._task_id is None:
             return _NOT_SENT
-        return await asyncio.to_thread(backend_tools.approve_task, self._task_id)
+        return self._log("approve", "", await asyncio.to_thread(backend_tools.approve_task, self._task_id))
 
     @function_tool
     async def request_changes(self, context: RunContext, feedback: str) -> str:
@@ -108,11 +130,41 @@ class WarRoomAgent(Agent):
         del context
         if self._task_id is None:
             return _NOT_SENT
-        return await asyncio.to_thread(
+        return self._log("request_changes", feedback, await asyncio.to_thread(
             backend_tools.request_task_changes,
             self._task_id,
             feedback,
+        ))
+
+
+def save_call(room: str, started: datetime, history: dict, agent: WarRoomAgent) -> Path | None:
+    """Write the call record to setup/data/calls/ and start the handoff spec in the background.
+
+    The handoff runs as its own process: Grok needs longer than LiveKit's job shutdown timeout.
+    Output: setup/data/handoff/<call_id>-spec.md (log next to the call record).
+    """
+    if not agent.requests_sent and not history.get("items"):
+        return None  # nobody said anything: no spec
+    call_id = re.sub(r"[^A-Za-z0-9._-]", "_", f"{room}-{started:%Y%m%d-%H%M%S}")[:80]
+    record = {
+        "source": "mazed-livekit",
+        "call_id": call_id,
+        "started_at": started.isoformat(timespec="seconds"),
+        "ended_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "task_ids": agent.task_ids,
+        "requests_sent": agent.requests_sent,
+        "history": history,
+    }
+    CALLS_DIR.mkdir(parents=True, exist_ok=True)
+    path = CALLS_DIR / f"{call_id}.json"
+    path.write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8")
+    with (CALLS_DIR / f"{call_id}-handoff.log").open("w") as log:
+        subprocess.Popen(
+            [sys.executable, "-m", "backend.handoff.run_handoff", "--summary", str(path),
+             "--base-url", backend_tools.BACKEND_URL],
+            cwd=SETUP, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
         )
+    return path
 
 
 server = agents.AgentServer()
@@ -124,7 +176,14 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     session = AgentSession(
         llm=mazed.realtime.RealtimeModel(voice=os.getenv("MAZED_VOICE", "sophie")),
     )
-    await session.start(room=ctx.room, agent=WarRoomAgent())
+    agent = WarRoomAgent()
+    started = datetime.now(timezone.utc)
+
+    async def write_call_record() -> None:
+        save_call(ctx.room.name, started, session.history.to_dict(), agent)
+
+    ctx.add_shutdown_callback(write_call_record)
+    await session.start(room=ctx.room, agent=agent)
     await session.generate_reply(
         instructions="Greet the client and ask what they want to change on their website. Do not call any tool.",
     )
