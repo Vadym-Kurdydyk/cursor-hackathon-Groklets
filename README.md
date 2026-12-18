@@ -1,5 +1,7 @@
 # Cursor Hackathon: Groklets
 
+**Project: Zero-Terminal Client War Room** (Imploa "Beyond the Terminal"): clients drop a voice note, screenshot or comment on a live preview, and a Grok Build agent patches the code, shows a before/after, and waits for Approve. Plan: [PLAN.md](PLAN.md) · Role docs: [roles/](roles/) · Dev kit: [setup/](setup/)
+
 ## Team
 | Member | Folder |
 |---|---|
