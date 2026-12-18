@@ -20,7 +20,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from playwright.sync_api import sync_playwright
 
-READY = False
+READY = True
 
 SETUP = Path(__file__).resolve().parents[2]
 REPO = SETUP.parent

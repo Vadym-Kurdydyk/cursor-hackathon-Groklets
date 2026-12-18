@@ -30,7 +30,7 @@ from pathlib import Path
 
 from backend.contracts import Emit, Task
 
-READY = False
+READY = True
 
 SETUP = Path(__file__).resolve().parents[2]
 REPO = SETUP.parent
