@@ -61,6 +61,7 @@ var shotBtn = document.getElementById("shot");
 var fileInput = document.getElementById("file");
 var toastEl = document.getElementById("toast");
 var liveFrame = document.getElementById("live");
+var themeBtn = document.getElementById("theme-toggle");
 
 function esc(value) {
   return String(value == null ? "" : value)
@@ -888,6 +889,32 @@ function sendScreenshot(file) {
     if (ok && text) draftBox.value = "";
   });
 }
+
+function savedTheme() {
+  try {
+    var saved = localStorage.getItem("warroom-theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch (err) {}
+  if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+  return "light";
+}
+
+function applyTheme(theme) {
+  var dark = theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (!themeBtn) return;
+  themeBtn.textContent = dark ? "☀ Light" : "☾ Dark";
+  themeBtn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+}
+
+function toggleTheme() {
+  var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try { localStorage.setItem("warroom-theme", next); } catch (err) {}
+}
+
+applyTheme(savedTheme());
+if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
 
 engineerBtn.addEventListener("click", function () {
   var on = document.body.classList.toggle("show-engineer");
