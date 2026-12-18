@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import sys
 from pathlib import Path
 
 import httpx
@@ -24,7 +25,7 @@ from openai import OpenAI
 
 from backend.contracts import ScopeResult, Task
 
-READY = False
+READY = True  # live-tested by the lead 14:2x: demo sentence, vague, injection
 
 RETRY_QUESTION = "Sorry, could you say that again in one sentence?"
 PAGE_HTML_LIMIT = 15_000
@@ -93,7 +94,8 @@ def scope_feedback(task: Task, page_html: str) -> ScopeResult:
         return _scope(task, page_html, answer=None)
     except MissingConfig:
         raise
-    except Exception:
+    except Exception as e:  # log the type only (never content or keys), then ask the client to retry
+        print(f"[scoping] {type(e).__name__}: falling back to retry question", file=sys.stderr)
         return ScopeResult(question=RETRY_QUESTION)
 
 
@@ -107,7 +109,8 @@ def apply_answer(task: Task, answer: str, page_html: str) -> ScopeResult:
         return _scope(task, page_html, answer=answer if isinstance(answer, str) else "")
     except MissingConfig:
         raise
-    except Exception:
+    except Exception as e:  # log the type only (never content or keys), then ask the client to retry
+        print(f"[scoping] {type(e).__name__}: falling back to retry question", file=sys.stderr)
         return ScopeResult(question=RETRY_QUESTION)
 
 
@@ -141,10 +144,7 @@ def _scope(task: Task, page_html: str, answer: str | None) -> ScopeResult:
     response = client.responses.parse(
         model=model,
         instructions=SYSTEM_PROMPT,
-        input=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": parts},
-        ],
+        input=[{"role": "user", "content": parts}],
         text_format=ScopeResult,
     )
     return _coerce(response.output_parsed)
