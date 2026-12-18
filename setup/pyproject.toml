@@ -8,6 +8,8 @@ dependencies = [
     "gradio==6.34.0",
     "httpx==0.29.0",
     "langfuse==5.3.0",
+    "livekit-agents~=1.8",
+    "livekit-plugins-mazed",
     "mcp==2.3.0",
     "openai==3.72.0",
     "playwright==1.66.0",
@@ -19,6 +21,9 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+livekit-plugins-mazed = { url = "https://percept.mazed.ai/downloads/livekit_plugins_mazed-0.1.0-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [

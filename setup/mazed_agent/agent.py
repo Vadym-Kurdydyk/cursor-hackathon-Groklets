@@ -1,4 +1,4 @@
-# UNVERIFIED against the Mazed beta API: check names against their docs before the demo.
+# Checked against the Percept-1 quickstart (percept.mazed.ai) and livekit-plugins-mazed 0.1.0.
 import asyncio
 import json
 import os
@@ -109,7 +109,12 @@ class WarRoomAgent(Agent):
         )
 
 
+server = agents.AgentServer()
+
+
+@server.rtc_session()  # no agent_name: auto-joins every new room (Agents Playground)
 async def entrypoint(ctx: agents.JobContext) -> None:
+    await ctx.connect()
     session = AgentSession(
         llm=mazed.realtime.RealtimeModel(voice=os.getenv("MAZED_VOICE", "sophie")),
     )
@@ -120,4 +125,4 @@ async def entrypoint(ctx: agents.JobContext) -> None:
 
 
 if __name__ == "__main__":
-    agents.cli.run_app(agents.WorkerOptions(entrypoint_fnc=entrypoint))
+    agents.cli.run_app(server)
