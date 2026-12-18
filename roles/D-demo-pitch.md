@@ -22,7 +22,11 @@ Make the judges feel the before/after. A rehearsed live demo with a judge playin
 |---|---|---|
 | Multiple challenges per project? | | |
 | Demo slot length / video accepted? | | |
-| Mazed access & webhooks | | |
+| Mazed: can a Native Action POST to any HTTPS URL with a JSON body built from what the caller said? | Mazed team (CEO Muhlis Olcay is a host) | |
+| Mazed: can an agent use our own MCP server? How do we add its URL? | Mazed team | |
+| Mazed: transcript / call events out (webhook or API)? Auth? | Mazed team | |
+| Mazed: web/embedded call inside our page? Does the agent see a shared screen? | Mazed team | |
+| Mazed: early docs access? How to claim hackathon credits? | Mazed team | |
 
 ## Checkpoints
 - 13:15 organiser answers here · 15:30 README skeleton + script · 17:00 video · 17:30 submitted
