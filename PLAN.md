@@ -50,7 +50,9 @@ Task:
  "title": "", "scope": "", "acceptance": [""], "status": "scoping|needs_answer|running|review|changes_requested|merged|failed",
  "branch": "task/T-3", "session_id": "", "preview_url": "", "before_png": "", "after_png": "", "history": []}
 ```
-HTTP: `POST /feedback` (multipart: text | audio | image + pin), `POST /tasks/{id}/answer`, `POST /tasks/{id}/approve`, `POST /tasks/{id}/request-changes`, `GET /tasks`, static `/live` (main preview) and `/preview/{id}` (branch preview).
+**Code:** [`setup/backend/contracts.py`](setup/backend/contracts.py) is the exact contract (Task, events, and the function each role module must expose). [`setup/backend/app.py`](setup/backend/app.py) runs the flow and uses a fake stand-in for any role module that doesn't exist yet, so you can build against the others now. Run from `setup/`: `uv run uvicorn backend.app:app --reload --port 8000`, then open http://localhost:8000 (dev page until B's `frontend/index.html` exists). `GET /health` shows which roles are real vs fake. Smoke test: `uv run pytest tests/test_app_smoke.py -q`.
+
+HTTP: `POST /feedback` (multipart: `text`, `audio`, `image`, `pin_x`, `pin_y`, `selector`), `POST /tasks/{id}/answer` (JSON `{answer}`), `POST /tasks/{id}/approve`, `POST /tasks/{id}/request-changes` (JSON `{feedback}`), `GET /tasks`, static `/live` (main preview) and `/preview/{id}` (branch preview).
 
 ## Folder ownership (one agent per folder; see setup/CLAUDE.md)
 New here? [roles/README.md](roles/README.md) explains each role in plain words. Pick one and put your name in the Owner column.
