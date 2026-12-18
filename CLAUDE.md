@@ -38,7 +38,3 @@ Timeline: 15:30 integration · 16:30 freeze · 17:00 backup video · 17:30 submi
 ## Kyrylo's target flow vs code (checked 2026-12-18)
 Vision: client calls Mazed AI in the web app (it records wanted changes, may ask clarifying questions) → backend: Grok changes code, frontend shows diff, client confirms; loops until client says "done" → Mazed sends summary → Grok writes a tech spec → optionally ticket system / Slack.
 In code: build/review/approve loop EXISTS (text/pin comment, mic/audio upload, screenshot; Grok scoping asks the clarifying question; Grok Build in worktree; before/after; Approve merges; Request changes resumes). Mazed voice agent now exists (main 2c5f860..5452073) and the call → spec path is wired (feat/handoff). Still MISSING: Slack/tickets, a UI link to the spec. Each feedback = separate task T-n, not one continuous conversation. Closest hooks: `run.finished.summary`, `Task.history`, audit trail.
-
-## Working notes for me
-- User (Kyrylo Bulyk, GitHub KyryloBulyk) writes in Ukrainian; reply in Ukrainian, keep code/docs in English.
-- Update this file when architecture or state changes; keep it short.
